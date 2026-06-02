@@ -5,6 +5,8 @@ import type { IngestReport } from "@/infrastructure/rss/types";
 import { fetchAndParseFeed } from "@/infrastructure/rss/feed-parser";
 import { normalizeEntry } from "@/infrastructure/rss/normalizer";
 import { isDuplicate } from "@/infrastructure/rss/dedup";
+import { enrichArticle } from "@/application/enrich-article";
+import { flags } from "@/config/flags";
 import { logger } from "@/observability/logger";
 import { eq, sql } from "drizzle-orm";
 
@@ -27,6 +29,7 @@ export async function ingestFeeds(): Promise<IngestReport> {
     entriesInserted: 0,
     entriesDuplicate: 0,
     entriesClassified: 0,
+    entriesEnriched: 0,
     errors: [],
     durationMs: 0,
   };
@@ -72,6 +75,7 @@ export async function ingestFeeds(): Promise<IngestReport> {
     entriesInserted: report.entriesInserted,
     entriesDuplicate: report.entriesDuplicate,
     entriesClassified: report.entriesClassified,
+    entriesEnriched: report.entriesEnriched,
     durationMs: report.durationMs,
   });
 
@@ -191,7 +195,29 @@ async function processFeed(
       report.entriesClassified += classification.topics.length;
     }
 
-    // 6. Update feed metadata
+    // 6. Enrich new articles (only if flag ON)
+    if (flags.aiEnrichEnabled) {
+      const newArticleIds = normalizedEntries
+        .filter((e) => !isDuplicate(e, existingIds, existingTitles).isDuplicate)
+        .map((e) => e.id);
+
+      if (newArticleIds.length > 0) {
+        logger.info(`Enriching ${newArticleIds.length} new article(s)`, {
+          ...feedLogMeta,
+          count: newArticleIds.length,
+        });
+
+        // Process with limited concurrency
+        const CONCURRENCY = 3;
+        for (let i = 0; i < newArticleIds.length; i += CONCURRENCY) {
+          const batch = newArticleIds.slice(i, i + CONCURRENCY);
+          const results = await Promise.all(batch.map((id) => enrichArticle(id)));
+          report.entriesEnriched += results.filter((r) => r !== null).length;
+        }
+      }
+    }
+
+    // 7. Update feed metadata
     db.update(feedsTable)
       .set({
         lastFetchedAt: sql`(datetime('now'))`,
