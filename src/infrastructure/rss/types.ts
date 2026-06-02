@@ -50,6 +50,7 @@ export interface IngestReport {
   entriesFound: number;
   entriesInserted: number;
   entriesDuplicate: number;
+  entriesClassified: number;
   errors: Array<{ feed: string; error: string }>;
   durationMs: number;
 }

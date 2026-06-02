@@ -1,5 +1,6 @@
 import { getDb } from "@/infrastructure/db";
-import { articles, feeds as feedsTable } from "@/infrastructure/db/schema";
+import { articles, articleTopics, feeds as feedsTable } from "@/infrastructure/db/schema";
+import { classifyArticle } from "@/domain/classify/keyword-rules";
 import type { IngestReport } from "@/infrastructure/rss/types";
 import { fetchAndParseFeed } from "@/infrastructure/rss/feed-parser";
 import { normalizeEntry } from "@/infrastructure/rss/normalizer";
@@ -25,6 +26,7 @@ export async function ingestFeeds(): Promise<IngestReport> {
     entriesFound: 0,
     entriesInserted: 0,
     entriesDuplicate: 0,
+    entriesClassified: 0,
     errors: [],
     durationMs: 0,
   };
@@ -69,6 +71,7 @@ export async function ingestFeeds(): Promise<IngestReport> {
     entriesFound: report.entriesFound,
     entriesInserted: report.entriesInserted,
     entriesDuplicate: report.entriesDuplicate,
+    entriesClassified: report.entriesClassified,
     durationMs: report.durationMs,
   });
 
@@ -132,7 +135,7 @@ async function processFeed(
     const existingIds = loadExistingArticleIds(db);
     const existingTitles = loadExistingArticleTitles(db);
 
-    // 5. Deduplicate and insert
+    // 5. Deduplicate, classify, and insert
     for (const normalized of normalizedEntries) {
       const dup = isDuplicate(normalized, existingIds, existingTitles);
 
@@ -140,6 +143,9 @@ async function processFeed(
         report.entriesDuplicate++;
         continue;
       }
+
+      // Classify the article
+      const classification = classifyArticle(normalized.title, normalized.rawContent);
 
       // Insert article
       db.insert(articles)
@@ -166,10 +172,23 @@ async function processFeed(
         })
         .run();
 
+      // Insert topic assignments (delete existing first, then insert fresh)
+      db.delete(articleTopics).where(eq(articleTopics.articleId, normalized.id)).run();
+
+      for (const topic of classification.topics) {
+        db.insert(articleTopics)
+          .values({
+            articleId: normalized.id,
+            topic,
+          })
+          .run();
+      }
+
       // Track the new id for subsequent dedup within this batch
       existingIds.add(normalized.id);
 
       report.entriesInserted++;
+      report.entriesClassified += classification.topics.length;
     }
 
     // 6. Update feed metadata
