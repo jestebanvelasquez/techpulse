@@ -6,37 +6,62 @@ export interface ArticleListProps {
   total: number;
   isLoading?: boolean;
   error?: string | null;
+  showFeatured?: boolean;
+  lastUpdatedAt?: string;
 }
 
-function SkeletonCard() {
+function SkeletonCard({ featured = false }: { featured?: boolean }) {
+  if (featured) {
+    return (
+      <div className="animate-pulse rounded-2xl border border-stone-200 bg-white p-6 dark:border-stone-700 dark:bg-stone-900 sm:p-7">
+        <div className="mb-[10px] h-3 w-24 rounded bg-stone-200 dark:bg-stone-700" />
+        <div className="mb-1 h-7 w-4/5 rounded bg-stone-200 dark:bg-stone-700" />
+        <div className="mb-1 h-7 w-3/5 rounded bg-stone-200 dark:bg-stone-700" />
+        <div className="mb-4 space-y-1.5">
+          <div className="h-3 w-full rounded bg-stone-200 dark:bg-stone-700" />
+          <div className="h-3 w-4/5 rounded bg-stone-200 dark:bg-stone-700" />
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-[18px] w-[18px] rounded bg-stone-200 dark:bg-stone-700" />
+          <div className="h-3 w-20 rounded bg-stone-200 dark:bg-stone-700" />
+          <div className="ml-auto h-3 w-12 rounded bg-stone-200 dark:bg-stone-700" />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="animate-pulse rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="mb-3 flex items-center gap-2">
-        <div className="h-5 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-5 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+    <div className="animate-pulse rounded-2xl p-4 sm:p-5">
+      <div className="mb-[9px] flex items-center gap-[9px]">
+        <div className="h-[18px] w-[18px] rounded bg-stone-200 dark:bg-stone-700" />
+        <div className="h-3 w-20 rounded bg-stone-200 dark:bg-stone-700" />
+        <div className="h-3 w-12 rounded bg-stone-200 dark:bg-stone-700" />
       </div>
-      <div className="mb-2 h-5 w-3/4 rounded bg-zinc-200 dark:bg-zinc-800" />
-      <div className="mb-1 h-5 w-1/2 rounded bg-zinc-200 dark:bg-zinc-800" />
-      <div className="mb-3 flex gap-1.5">
-        <div className="h-4 w-12 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-4 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+      <div className="mb-[7px] h-5 w-4/5 rounded bg-stone-200 dark:bg-stone-700" />
+      <div className="mb-2 space-y-1">
+        <div className="h-3 w-full rounded bg-stone-200 dark:bg-stone-700" />
+        <div className="h-3 w-4/5 rounded bg-stone-200 dark:bg-stone-700" />
       </div>
-      <div className="space-y-1.5">
-        <div className="h-3 w-full rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-3 w-5/6 rounded bg-zinc-200 dark:bg-zinc-800" />
+      <div className="flex gap-1.5">
+        <div className="h-[18px] w-12 rounded bg-stone-200 dark:bg-stone-700" />
+        <div className="h-[18px] w-16 rounded bg-stone-200 dark:bg-stone-700" />
       </div>
-      <div className="mt-2 h-3 w-20 rounded bg-zinc-200 dark:bg-zinc-800" />
     </div>
   );
 }
 
-export function ArticleList({ articles, total, isLoading, error }: ArticleListProps) {
+export function ArticleList({
+  articles,
+  isLoading,
+  error,
+  showFeatured = true,
+}: ArticleListProps) {
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center dark:border-red-900/50 dark:bg-red-950/20">
-        <div className="mb-2 text-red-600 dark:text-red-400">
+      <div className="flex flex-col items-center justify-center py-16">
+        <div className="mb-4 text-stone-400 dark:text-stone-500">
           <svg
-            className="mx-auto h-8 w-8"
+            className="h-10 w-10"
             fill="none"
             viewBox="0 0 24 24"
             strokeWidth={1.5}
@@ -50,8 +75,8 @@ export function ArticleList({ articles, total, isLoading, error }: ArticleListPr
             />
           </svg>
         </div>
-        <p className="text-sm font-medium text-red-800 dark:text-red-300">{error}</p>
-        <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+        <p className="text-sm font-medium text-stone-900 dark:text-stone-100">{error}</p>
+        <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
           Please try adjusting your search or refresh the page.
         </p>
       </div>
@@ -60,8 +85,9 @@ export function ArticleList({ articles, total, isLoading, error }: ArticleListPr
 
   if (isLoading) {
     return (
-      <div className="space-y-4" aria-label="Loading articles">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className="flex flex-col gap-[2px]" aria-label="Loading articles">
+        <SkeletonCard featured />
+        {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonCard key={i} />
         ))}
       </div>
@@ -70,9 +96,9 @@ export function ArticleList({ articles, total, isLoading, error }: ArticleListPr
 
   if (articles.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 py-16 dark:border-zinc-700">
+      <div className="flex flex-col items-center justify-center py-20">
         <svg
-          className="mb-3 h-10 w-10 text-zinc-300 dark:text-zinc-600"
+          className="mb-4 h-10 w-10 text-stone-400 dark:text-stone-500"
           fill="none"
           viewBox="0 0 24 24"
           strokeWidth={1.5}
@@ -85,26 +111,42 @@ export function ArticleList({ articles, total, isLoading, error }: ArticleListPr
             d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Zm3.75 11.625a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"
           />
         </svg>
-        <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">No articles found</p>
-        <p className="text-xs text-zinc-400 dark:text-zinc-500">
+        <p className="text-sm font-medium text-stone-600 dark:text-stone-400">No articles found</p>
+        <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
           Try a different search term or topic.
         </p>
       </div>
     );
   }
 
+  const shouldShowFeatured = showFeatured && articles.length > 0;
+  const listArticles = shouldShowFeatured ? articles.slice(1) : articles;
+  const featuredArticle = shouldShowFeatured ? articles[0] : undefined;
+
   return (
-    <div className="space-y-4">
-      {total > articles.length && (
-        <p className="text-xs text-zinc-400 dark:text-zinc-500">
-          Showing {articles.length} of {total} articles
-        </p>
+    <>
+      {/* Featured card */}
+      {featuredArticle && (
+        <div className="animate-fadeInUp" style={{ animationDelay: "0.02s" }}>
+          <ArticleCard article={featuredArticle} featured index={0} />
+        </div>
       )}
-      <div className="space-y-4">
-        {articles.map((article) => (
-          <ArticleCard key={article.id} article={article} />
+
+      {/* List cards — gap of 2px between cards */}
+      <div
+        className="flex flex-col space-y-1"
+        style={featuredArticle ? { marginTop: 28 } : undefined}
+      >
+        {listArticles.map((article, idx) => (
+          <div
+            key={article.id}
+            className="animate-fadeInUp"
+            style={{ animationDelay: `${(idx + 1) * 0.04}s` }}
+          >
+            <ArticleCard article={article} index={idx + 1} />
+          </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }

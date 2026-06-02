@@ -44,6 +44,7 @@ interface ArticleRow {
   published_at: string;
   summary: string | null;
   ai_enriched: number | boolean;
+  quality_score: number;
 }
 
 interface CountRow {
@@ -124,10 +125,10 @@ export async function searchArticles(params: SearchParams): Promise<SearchRespon
 
     // ── Fetch current page ────────────────────────────────────────────────
     const pageStmt = db.$client.prepare<unknown[], ArticleRow>(
-      `SELECT a.id, a.title, a.url, a.source, a.published_at, a.summary, a.ai_enriched
+      `SELECT a.id, a.title, a.url, a.source, a.published_at, a.summary, a.ai_enriched, a.quality_score
        FROM articles a
        ${whereClause}
-       ORDER BY a.published_at DESC
+       ORDER BY a.quality_score DESC, a.published_at DESC
        LIMIT ? OFFSET ?`,
     );
     const rows = pageStmt.all(...queryParams, params.pageSize, offset);

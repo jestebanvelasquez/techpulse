@@ -25,7 +25,7 @@ describe("isRelatedArticle", () => {
     const result = isRelatedArticle(
       "Python 4.0 Released with Major Changes and Updates",
       "Python 4.0 Release: Major Changes and What's New",
-      36
+      36,
     );
     // Should still match because they share "python", "release"/"released",
     // "major", "changes", "updates"

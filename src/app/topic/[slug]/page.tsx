@@ -7,7 +7,8 @@ import { TOPICS } from "@/domain";
 import type { Topic } from "@/domain/entities";
 import { ArticleList } from "@/ui/ArticleList";
 import { Pagination } from "@/ui/Pagination";
-import { SearchBar } from "@/ui/SearchBar";
+import { SiteHeader } from "@/ui/SiteHeader";
+import { LABEL_MAP, TOPIC_DOT_COLORS } from "@/ui/topic-colors";
 
 // ISR: revalidate every 15 minutes
 export const revalidate = 900;
@@ -18,17 +19,6 @@ interface TopicPageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ query?: string; page?: string }>;
 }
-
-const LABEL_MAP: Record<Topic, string> = {
-  llm: "LLM",
-  python: "Python",
-  agentic: "Agentic",
-  deployment: "Deployment",
-  architecture: "Architecture",
-  ml: "ML",
-  devops: "DevOps",
-  general: "General",
-};
 
 async function fetchArticles(params: {
   query?: string;
@@ -56,6 +46,24 @@ async function fetchArticles(params: {
     }
     throw new Error("Failed to fetch articles. Please try again.");
   }
+}
+
+function timeAgo(dateStr: string): string {
+  const now = Date.now();
+  const date = new Date(dateStr).getTime();
+  const diff = now - date;
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 export async function generateMetadata(props: TopicPageProps): Promise<Metadata> {
@@ -91,52 +99,94 @@ export default async function TopicPage(props: TopicPageProps) {
     fetchError = err instanceof Error ? err.message : "An unexpected error occurred";
   }
 
+  const topicDotColor = TOPIC_DOT_COLORS[topic];
+
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-      {/* Header */}
-      <header className="mb-8">
-        <Link
-          href="/"
-          className="mb-2 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={2}
-            stroke="currentColor"
-            aria-hidden="true"
+    <>
+      <SiteHeader activeTopic={topic} showSearch={false} />
+
+      <main className="mx-auto w-full max-w-[860px] flex-1 px-6 py-8 sm:px-6 sm:py-8">
+        {/* Topic header */}
+        <header className="mb-8">
+          <Link
+            href="/"
+            className="mb-3 inline-flex items-center gap-1 text-sm text-stone-500 transition-colors hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-          </svg>
-          Back to all articles
-        </Link>
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-          {LABEL_MAP[topic]}
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Articles about {LABEL_MAP[topic].toLowerCase()}
-        </p>
-      </header>
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={2}
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+            Back to all articles
+          </Link>
+          <div className="flex items-center gap-3">
+            <span
+              className="inline-block h-3 w-3 rounded-full"
+              style={{ backgroundColor: topicDotColor }}
+              aria-hidden="true"
+            />
+            <h1
+              className="text-3xl font-semibold leading-tight tracking-tight"
+              style={{ fontFamily: "var(--font-newsreader), serif" }}
+            >
+              {LABEL_MAP[topic]}
+            </h1>
+          </div>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+            Articles about {LABEL_MAP[topic].toLowerCase()}
+          </p>
+        </header>
 
-      {/* Search */}
-      <section className="mb-6">
-        <SearchBar initialQuery={query} placeholder={`Search in ${LABEL_MAP[topic]}…`} />
-      </section>
+        {/* Meta row: count + updated */}
+        <div className="mb-6 flex items-center justify-between">
+          {result.total > 0 && (
+            <span className="text-[13px] text-stone-400 dark:text-stone-500">
+              Mostrando {result.articles.length} de {result.total} artículos
+            </span>
+          )}
+          <div className="flex items-center gap-1.5">
+            {result.lastUpdatedAt && (
+              <>
+                <span
+                  className="inline-block h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor: "#22c55e",
+                    boxShadow: "0 0 0 3px rgba(34,197,94,0.18)",
+                  }}
+                />
+                <span className="text-[12px] text-stone-400 dark:text-stone-500">
+                  Actualizado hace {timeAgo(result.lastUpdatedAt)}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
 
-      {/* Articles */}
-      <section className="mb-8">
-        <ArticleList articles={result.articles} total={result.total} error={fetchError} />
-      </section>
+        {/* Articles */}
+        <section className="mb-8">
+          <ArticleList
+            articles={result.articles}
+            total={result.total}
+            error={fetchError}
+            showFeatured={false}
+            lastUpdatedAt={result.lastUpdatedAt}
+          />
+        </section>
 
-      {/* Pagination */}
-      {result.totalPages > 1 && (
-        <Pagination
-          currentPage={result.page}
-          totalPages={result.totalPages}
-          baseUrl={`/topic/${topic}${query ? `?query=${encodeURIComponent(query)}` : ""}`}
-        />
-      )}
-    </div>
+        {/* Pagination */}
+        {result.totalPages > 1 && (
+          <Pagination
+            currentPage={result.page}
+            totalPages={result.totalPages}
+            baseUrl={`/topic/${topic}${query ? `?query=${encodeURIComponent(query)}` : ""}`}
+          />
+        )}
+      </main>
+    </>
   );
 }

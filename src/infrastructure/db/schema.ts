@@ -13,6 +13,7 @@ export const articles = sqliteTable("articles", {
   summary: text("summary"),
   rawContent: text("raw_content").notNull(),
   aiEnriched: integer("ai_enriched", { mode: "boolean" }).notNull().default(false),
+  qualityScore: integer("quality_score").notNull().default(50),
 });
 
 export const articlesRelations = relations(articles, ({ many }) => ({
