@@ -10,6 +10,13 @@ import { flags } from "@/config/flags";
 import { logger } from "@/observability/logger";
 import { eq, sql } from "drizzle-orm";
 
+// ─── Failure tracking ──────────────────────────────────────────────────────────
+
+const feedFailureCount = new Map<string, number>();
+const MAX_CONSECUTIVE_FAILURES = 5;
+
+// ─── Public API ────────────────────────────────────────────────────────────────
+
 /**
  * Ingest all active feeds:
  * 1. Fetch + parse each feed
@@ -25,6 +32,7 @@ export async function ingestFeeds(): Promise<IngestReport> {
     feedsAttempted: 0,
     feedsSucceeded: 0,
     feedsFailed: 0,
+    feedsDeactivated: 0,
     entriesFound: 0,
     entriesInserted: 0,
     entriesDuplicate: 0,
@@ -71,6 +79,7 @@ export async function ingestFeeds(): Promise<IngestReport> {
     feedsAttempted: report.feedsAttempted,
     feedsSucceeded: report.feedsSucceeded,
     feedsFailed: report.feedsFailed,
+    feedsDeactivated: report.feedsDeactivated,
     entriesFound: report.entriesFound,
     entriesInserted: report.entriesInserted,
     entriesDuplicate: report.entriesDuplicate,
@@ -104,16 +113,39 @@ async function processFeed(
         ...feedLogMeta,
         error: result.error,
       });
+
+      // Track consecutive failures
+      const currentFailures = (feedFailureCount.get(feed.id) ?? 0) + 1;
+      feedFailureCount.set(feed.id, currentFailures);
+
       report.feedsFailed++;
+
+      if (currentFailures >= MAX_CONSECUTIVE_FAILURES) {
+        // Deactivate the feed
+        db.update(feedsTable).set({ active: false }).where(eq(feedsTable.id, feed.id)).run();
+        report.feedsDeactivated++;
+        logger.error("Feed deactivated due to consecutive failures", {
+          feed: feed.name,
+          feedId: feed.id,
+          failures: currentFailures,
+          maxFailures: MAX_CONSECUTIVE_FAILURES,
+        });
+      }
+
       report.errors.push({ feed: feed.name, error: result.error });
       return;
     }
 
     report.feedsSucceeded++;
+    // Reset failure counter on success
+    feedFailureCount.delete(feed.id);
     report.entriesFound += result.entries.length;
 
     if (result.entries.length === 0) {
       logger.info("No new entries (304 or empty feed)", feedLogMeta);
+
+      // Reset failure counter on success (304 still counts as success)
+      feedFailureCount.delete(feed.id);
 
       // Still update the fetch timestamp
       db.update(feedsTable)

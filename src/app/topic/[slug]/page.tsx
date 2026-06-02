@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import type { SearchResponse } from "@/application/contracts/search-schemas";
 import { emptySearchResponse } from "@/application/contracts/search-schemas";
 import { TOPICS } from "@/domain";
@@ -57,11 +58,14 @@ async function fetchArticles(params: {
   }
 }
 
-export async function generateMetadata({ params }: TopicPageProps) {
-  const { slug } = await params;
+export async function generateMetadata(props: TopicPageProps): Promise<Metadata> {
+  const { slug } = await props.params;
   const topic = TOPICS.find((t) => t === slug);
   if (!topic) return { title: "Topic Not Found — TechPulse" };
-  return { title: `${LABEL_MAP[topic]} — TechPulse` };
+  return {
+    title: `${LABEL_MAP[topic]} News`,
+    description: `Latest ${LABEL_MAP[topic].toLowerCase()} news, articles, and updates curated from top tech sources.`,
+  };
 }
 
 export default async function TopicPage(props: TopicPageProps) {

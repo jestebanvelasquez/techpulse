@@ -1,0 +1,23 @@
+version: "3.8"
+
+services:
+  techpulse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=/app/data/dev.db
+      - CRON_SECRET=${CRON_SECRET:-change-me}
+      - FEATURE_AI_ENRICH=${FEATURE_AI_ENRICH:-false}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-claude-sonnet-4-20250514}
+      - AI_DAILY_ENRICH_LIMIT=${AI_DAILY_ENRICH_LIMIT:-200}
+      - ISR_REVALIDATE_SECONDS=${ISR_REVALIDATE_SECONDS:-900}
+    volumes:
+      - techpulse-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  techpulse-data:

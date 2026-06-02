@@ -13,9 +13,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TechPulse — Noticias de Tecnología",
+  title: {
+    default: "TechPulse — Noticias de Tecnología",
+    template: "%s — TechPulse",
+  },
   description:
     "Agregador de noticias de tecnología enfocado en IA, programación, arquitectura de software y despliegue.",
+  metadataBase: new URL("https://techpulse.app"),
+  openGraph: {
+    title: "TechPulse",
+    description: "Noticias de IA, programación, arquitectura y despliegue",
+    siteName: "TechPulse",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "TechPulse",
+    description: "Noticias de tecnología — IA, programación, arquitectura, despliegue",
+  },
 };
 
 export default function RootLayout({

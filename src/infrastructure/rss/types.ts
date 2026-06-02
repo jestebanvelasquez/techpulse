@@ -47,6 +47,7 @@ export interface IngestReport {
   feedsAttempted: number;
   feedsSucceeded: number;
   feedsFailed: number;
+  feedsDeactivated: number;
   entriesFound: number;
   entriesInserted: number;
   entriesDuplicate: number;
