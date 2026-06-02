@@ -16,7 +16,8 @@
   "dependencies": {
     "next": "16.2.7",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "rss-parser": "^3.13.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -38,6 +39,7 @@
     "eslint-config-prettier": "^10",
     "prettier": "^3",
     "tailwindcss": "^4",
+    "tsx": "^4.22.4",
     "typescript": "^5",
     "vitest": "^3",
     "zod": "^3"

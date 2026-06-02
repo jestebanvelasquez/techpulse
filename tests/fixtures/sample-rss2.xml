@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Test AI Blog</title>
+    <link>https://example-ai-blog.com</link>
+    <description>Test AI blog feed for TechPulse</description>
+    <language>en-us</language>
+    <lastBuildDate>Mon, 02 Jun 2026 10:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Introducing GPT-5: A New Era of AI</title>
+      <link>https://example-ai-blog.com/gpt5-new-era</link>
+      <description>&lt;p&gt;We are excited to announce &lt;strong&gt;GPT-5&lt;/strong&gt;, our latest model.&lt;/p&gt;</description>
+      <content:encoded>&lt;p&gt;We are excited to announce &lt;strong&gt;GPT-5&lt;/strong&gt;, our latest large language model. This model brings significant improvements in reasoning, coding, and multimodal understanding.&lt;/p&gt;</content:encoded>
+      <pubDate>Mon, 02 Jun 2026 09:00:00 GMT</pubDate>
+      <guid isPermaLink="false">uuid-gpt5-12345</guid>
+    </item>
+    <item>
+      <title>Python 4.0 Released: What You Need to Know</title>
+      <link>https://example-ai-blog.com/python-4-released</link>
+      <description>Python 4.0 is finally here with major changes.</description>
+      <pubDate>Sun, 01 Jun 2026 15:30:00 GMT</pubDate>
+      <guid>https://example-ai-blog.com/python-4-released</guid>
+    </item>
+    <item>
+      <title>Understanding Kubernetes Service Mesh</title>
+      <link>https://example-ai-blog.com/k8s-service-mesh?utm_source=twitter&amp;utm_medium=social</link>
+      <description>A deep dive into service mesh architectures on Kubernetes.</description>
+      <pubDate>Sat, 31 May 2026 12:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

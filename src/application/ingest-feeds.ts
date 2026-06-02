@@ -1,0 +1,206 @@
+import { getDb } from "@/infrastructure/db";
+import { articles, feeds as feedsTable } from "@/infrastructure/db/schema";
+import type { IngestReport } from "@/infrastructure/rss/types";
+import { fetchAndParseFeed } from "@/infrastructure/rss/feed-parser";
+import { normalizeEntry } from "@/infrastructure/rss/normalizer";
+import { isDuplicate } from "@/infrastructure/rss/dedup";
+import { logger } from "@/observability/logger";
+import { eq, sql } from "drizzle-orm";
+
+/**
+ * Ingest all active feeds:
+ * 1. Fetch + parse each feed
+ * 2. Normalize entries
+ * 3. Deduplicate against the database
+ * 4. Insert new articles
+ *
+ * Never throws — returns an IngestReport.
+ */
+export async function ingestFeeds(): Promise<IngestReport> {
+  const start = Date.now();
+  const report: IngestReport = {
+    feedsAttempted: 0,
+    feedsSucceeded: 0,
+    feedsFailed: 0,
+    entriesFound: 0,
+    entriesInserted: 0,
+    entriesDuplicate: 0,
+    errors: [],
+    durationMs: 0,
+  };
+
+  const db = getDb();
+
+  try {
+    // 1. Load active feeds from DB
+    const activeFeeds = db.select().from(feedsTable).where(eq(feedsTable.active, true)).all();
+
+    report.feedsAttempted = activeFeeds.length;
+
+    if (activeFeeds.length === 0) {
+      logger.info("No active feeds to ingest");
+      report.durationMs = Date.now() - start;
+      return report;
+    }
+
+    logger.info(`Starting ingest for ${activeFeeds.length} active feed(s)`, {
+      feedCount: activeFeeds.length,
+    });
+
+    // 2. Process each feed
+    for (const feed of activeFeeds) {
+      await processFeed(feed, db, report);
+    }
+  } catch (error) {
+    // Top-level safety net (should not happen since processFeed has its own
+    // try/catch per feed, but protects against unexpected DB errors etc.)
+    const message = error instanceof Error ? error.message : "Unexpected ingest error";
+    logger.error("Ingest pipeline failed", { error: message });
+    report.errors.push({ feed: "__pipeline__", error: message });
+  }
+
+  report.durationMs = Date.now() - start;
+
+  // 3. Log summary
+  logger.info("Ingest complete", {
+    feedsAttempted: report.feedsAttempted,
+    feedsSucceeded: report.feedsSucceeded,
+    feedsFailed: report.feedsFailed,
+    entriesFound: report.entriesFound,
+    entriesInserted: report.entriesInserted,
+    entriesDuplicate: report.entriesDuplicate,
+    durationMs: report.durationMs,
+  });
+
+  return report;
+}
+
+// ─── Feed Processing ──────────────────────────────────────────────────────────
+
+async function processFeed(
+  feed: typeof feedsTable.$inferSelect,
+  db: ReturnType<typeof getDb>,
+  report: IngestReport,
+): Promise<void> {
+  const feedLogMeta = { feed: feed.name, feedId: feed.id };
+
+  try {
+    logger.info("Fetching feed", feedLogMeta);
+
+    const result = await fetchAndParseFeed(feed.url, {
+      etag: feed.etag,
+      lastModified: null, // lastModified is not persisted yet
+    });
+
+    if (result.error) {
+      logger.warn("Feed fetch returned error", {
+        ...feedLogMeta,
+        error: result.error,
+      });
+      report.feedsFailed++;
+      report.errors.push({ feed: feed.name, error: result.error });
+      return;
+    }
+
+    report.feedsSucceeded++;
+    report.entriesFound += result.entries.length;
+
+    if (result.entries.length === 0) {
+      logger.info("No new entries (304 or empty feed)", feedLogMeta);
+
+      // Still update the fetch timestamp
+      db.update(feedsTable)
+        .set({
+          lastFetchedAt: sql`(datetime('now'))`,
+          etag: result.etag ?? feed.etag,
+        })
+        .where(eq(feedsTable.id, feed.id))
+        .run();
+
+      return;
+    }
+
+    logger.info(`Feed returned ${result.entries.length} entry(ies)`, {
+      ...feedLogMeta,
+      entryCount: result.entries.length,
+    });
+
+    // 3. Normalize entries
+    const normalizedEntries = result.entries.map((entry) => normalizeEntry(entry));
+
+    // 4. Load existing IDs and titles for dedup
+    const existingIds = loadExistingArticleIds(db);
+    const existingTitles = loadExistingArticleTitles(db);
+
+    // 5. Deduplicate and insert
+    for (const normalized of normalizedEntries) {
+      const dup = isDuplicate(normalized, existingIds, existingTitles);
+
+      if (dup.isDuplicate) {
+        report.entriesDuplicate++;
+        continue;
+      }
+
+      // Insert article
+      db.insert(articles)
+        .values({
+          id: normalized.id,
+          title: normalized.title,
+          url: normalized.url,
+          source: normalized.source,
+          publishedAt: normalized.publishedAt,
+          fetchedAt: normalized.fetchedAt,
+          summary: normalized.summary,
+          rawContent: normalized.rawContent,
+          aiEnriched: false,
+        })
+        .onConflictDoUpdate({
+          target: articles.id,
+          set: {
+            title: normalized.title,
+            url: normalized.url,
+            fetchedAt: normalized.fetchedAt,
+            summary: normalized.summary,
+            rawContent: normalized.rawContent,
+          },
+        })
+        .run();
+
+      // Track the new id for subsequent dedup within this batch
+      existingIds.add(normalized.id);
+
+      report.entriesInserted++;
+    }
+
+    // 6. Update feed metadata
+    db.update(feedsTable)
+      .set({
+        lastFetchedAt: sql`(datetime('now'))`,
+        etag: result.etag ?? feed.etag,
+      })
+      .where(eq(feedsTable.id, feed.id))
+      .run();
+
+    logger.info("Feed processed successfully", {
+      ...feedLogMeta,
+      entriesInserted: report.entriesInserted,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error processing feed";
+    logger.error("Error processing feed", { ...feedLogMeta, error: message });
+    report.feedsFailed++;
+    report.errors.push({ feed: feed.name, error: message });
+  }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function loadExistingArticleIds(db: ReturnType<typeof getDb>): Set<string> {
+  const rows = db.select({ id: articles.id }).from(articles).all();
+  return new Set(rows.map((r) => r.id));
+}
+
+function loadExistingArticleTitles(db: ReturnType<typeof getDb>): string[] {
+  const rows = db.select({ title: articles.title }).from(articles).all();
+  return rows.map((r) => r.title);
+}

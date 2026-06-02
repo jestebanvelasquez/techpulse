@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Test Architecture Blog</title>
+  <link href="https://example-arch-blog.com" rel="alternate"/>
+  <updated>2026-06-02T08:00:00Z</updated>
+  <author><name>Arch Team</name></author>
+  <entry>
+    <title>Event-Driven Architecture: Lessons Learned</title>
+    <link href="https://example-arch-blog.com/event-driven-lessons" rel="alternate"/>
+    <published>2026-06-01T08:00:00Z</published>
+    <updated>2026-06-01T10:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Our journey implementing &lt;em&gt;event-driven&lt;/em&gt; architecture at scale.&lt;/p&gt;</summary>
+    <content type="html">&lt;p&gt;After three years of building event-driven systems, here are the key lessons our team learned about event sourcing, CQRS, and message brokers.&lt;/p&gt;</content>
+    <id>urn:uuid:event-driven-001</id>
+  </entry>
+  <entry>
+    <title>Why We Chose SQLite Over Postgres for Our Microservice</title>
+    <link href="https://example-arch-blog.com/sqlite-over-postgres?ref=newsletter"/>
+    <published>2026-05-30T14:00:00Z</published>
+    <updated>2026-05-30T16:00:00Z</updated>
+    <summary>Sometimes the simplest database is the right choice.</summary>
+    <id>urn:uuid:sqlite-choice-002</id>
+  </entry>
+</feed>
