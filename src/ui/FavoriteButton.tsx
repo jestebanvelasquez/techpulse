@@ -1,18 +1,18 @@
-'use client';
+"use client";
 
 export interface FavoriteButtonProps {
   topic: string;
   isFavorite: boolean;
   onToggle: (topic: string) => void;
-  size?: 'sm' | 'md';
+  size?: "sm" | "md";
 }
 
 const SIZE_MAP = {
-  sm: 'h-3.5 w-3.5',
-  md: 'h-4 w-4',
+  sm: "h-3.5 w-3.5",
+  md: "h-4 w-4",
 };
 
-export function FavoriteButton({ topic, isFavorite, onToggle, size = 'sm' }: FavoriteButtonProps) {
+export function FavoriteButton({ topic, isFavorite, onToggle, size = "sm" }: FavoriteButtonProps) {
   return (
     <button
       type="button"
@@ -23,14 +23,14 @@ export function FavoriteButton({ topic, isFavorite, onToggle, size = 'sm' }: Fav
       aria-label={isFavorite ? `Remove ${topic} from favorites` : `Add ${topic} to favorites`}
       className={`inline-flex items-center justify-center rounded-full transition-colors hover:scale-110 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-1 focus:ring-offset-transparent ${
         isFavorite
-          ? 'text-amber-500 hover:text-amber-600'
-          : 'text-zinc-300 hover:text-amber-400 dark:text-zinc-600 dark:hover:text-amber-400'
+          ? "text-amber-500 hover:text-amber-600"
+          : "text-stone-300 hover:text-amber-400 dark:text-stone-600 dark:hover:text-amber-400"
       }`}
     >
       <svg
         className={`${SIZE_MAP[size]} transition-all`}
         viewBox="0 0 24 24"
-        fill={isFavorite ? 'currentColor' : 'none'}
+        fill={isFavorite ? "currentColor" : "none"}
         stroke="currentColor"
         strokeWidth={2}
         strokeLinecap="round"

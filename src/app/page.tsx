@@ -4,9 +4,8 @@ import type { Topic } from "@/domain/entities";
 import { TOPICS } from "@/domain";
 import { ArticleList } from "@/ui/ArticleList";
 import { Pagination } from "@/ui/Pagination";
-import { SearchBar } from "@/ui/SearchBar";
 import { PageClientWrapper } from "@/ui/PageClientWrapper";
-import { TopicFilterSection } from "@/ui/TopicFilterSection";
+import { SiteHeader } from "@/ui/SiteHeader";
 
 // ISR: revalidate every 15 minutes
 export const revalidate = 900;
@@ -45,13 +44,21 @@ async function fetchArticles(params: {
   }
 }
 
-function formatLastUpdated(isoDate: string): string {
-  const date = new Date(isoDate);
-  return date.toLocaleDateString("en-US", {
+function timeAgo(dateStr: string): string {
+  const now = Date.now();
+  const date = new Date(dateStr).getTime();
+  const diff = now - date;
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    year: "numeric",
   });
 }
 
@@ -76,49 +83,62 @@ export default async function Home(props: HomeProps) {
     fetchError = err instanceof Error ? err.message : "An unexpected error occurred";
   }
 
+  // Show featured only on page 1 without topic filter and without query
+  const showFeatured = page === 1 && !activeTopic && !query;
+
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-      {/* Header */}
-      <header className="mb-8">
-        <h1 className="mb-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-          TechPulse
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          AI, programming, architecture &amp; deployment news
-        </p>
-      </header>
+    <>
+      <SiteHeader activeTopic={activeTopic} />
 
-      {/* Search */}
-      <section className="mb-6">
-        <SearchBar initialQuery={query} placeholder="Search articles…" />
-      </section>
+      <main className="mx-auto w-full max-w-[860px] flex-1 px-6 py-8 sm:px-6 sm:py-8">
+        {/* Favorite topics (client-side) */}
+        <PageClientWrapper activeTopic={activeTopic} />
 
-      {/* Favorite topics (client-side) */}
-      <PageClientWrapper activeTopic={activeTopic} />
+        {/* Meta row: count + updated */}
+        <div className="mb-6 flex items-center justify-between">
+          {result.total > 0 && (
+            <span className="text-[13px] text-stone-400 dark:text-stone-500">
+              Mostrando {result.articles.length} de {result.total} artículos
+            </span>
+          )}
+          <div className="flex items-center gap-1.5">
+            {result.lastUpdatedAt && (
+              <>
+                <span
+                  className="inline-block h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor: "#22c55e",
+                    boxShadow: "0 0 0 3px rgba(34,197,94,0.18)",
+                  }}
+                />
+                <span className="text-[12px] text-stone-400 dark:text-stone-500">
+                  Actualizado hace {timeAgo(result.lastUpdatedAt)}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
 
-      {/* Topic filter (client-side navigation) */}
-      <TopicFilterSection activeTopic={activeTopic} />
+        {/* Articles */}
+        <section className="mb-8">
+          <ArticleList
+            articles={result.articles}
+            total={result.total}
+            error={fetchError}
+            showFeatured={showFeatured}
+            lastUpdatedAt={result.lastUpdatedAt}
+          />
+        </section>
 
-      {/* Last updated */}
-      {!fetchError && result.articles.length > 0 && (
-        <p className="mb-4 text-xs text-zinc-400 dark:text-zinc-500">
-          Last updated: {formatLastUpdated(result.lastUpdatedAt)}
-        </p>
-      )}
-
-      {/* Articles */}
-      <section className="mb-8">
-        <ArticleList articles={result.articles} total={result.total} error={fetchError} />
-      </section>
-
-      {/* Pagination */}
-      {result.totalPages > 1 && (
-        <Pagination
-          currentPage={result.page}
-          totalPages={result.totalPages}
-          baseUrl={`/${query ? `?query=${encodeURIComponent(query)}` : ""}`}
-        />
-      )}
-    </div>
+        {/* Pagination */}
+        {result.totalPages > 1 && (
+          <Pagination
+            currentPage={result.page}
+            totalPages={result.totalPages}
+            baseUrl={`/${query ? `?query=${encodeURIComponent(query)}` : ""}`}
+          />
+        )}
+      </main>
+    </>
   );
 }

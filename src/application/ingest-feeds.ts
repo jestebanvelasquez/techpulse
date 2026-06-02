@@ -5,6 +5,9 @@ import type { IngestReport } from "@/infrastructure/rss/types";
 import { fetchAndParseFeed } from "@/infrastructure/rss/feed-parser";
 import { normalizeEntry } from "@/infrastructure/rss/normalizer";
 import { isDuplicate } from "@/infrastructure/rss/dedup";
+import { isAllowedLanguage } from "@/infrastructure/rss/language-filter";
+import { detectSpam } from "@/infrastructure/rss/spam-filter";
+import { calculateQualityScore } from "@/domain/quality-score";
 import { enrichArticle } from "@/application/enrich-article";
 import { flags } from "@/config/flags";
 import { logger } from "@/observability/logger";
@@ -171,7 +174,7 @@ async function processFeed(
     const existingIds = loadExistingArticleIds(db);
     const existingTitles = loadExistingArticleTitles(db);
 
-    // 5. Deduplicate, classify, and insert
+    // 5. Deduplicate, filter, classify, and insert
     for (const normalized of normalizedEntries) {
       const dup = isDuplicate(normalized, existingIds, existingTitles);
 
@@ -179,6 +182,40 @@ async function processFeed(
         report.entriesDuplicate++;
         continue;
       }
+
+      // ── B.1 — Language filter: discard non-EN/ES articles ────────────────
+      if (!isAllowedLanguage(normalized.title, normalized.rawContent)) {
+        report.entriesDuplicate++;
+        continue;
+      }
+
+      // ── B.3 — Spam / affiliate filter ────────────────────────────────────
+      const spam = detectSpam(normalized.title, normalized.rawContent);
+      if (spam.isSpam) {
+        logger.warn("Spam detected", { title: normalized.title, reasons: spam.reasons });
+        report.entriesDuplicate++;
+        continue;
+      }
+
+      // ── B.4 — Dev.to quality gate ────────────────────────────────────────
+      if (normalized.source.includes("dev.to")) {
+        const minContentLength = 100;
+        if (
+          !normalized.title ||
+          normalized.title.length < 15 ||
+          (normalized.rawContent?.length ?? 0) < minContentLength
+        ) {
+          report.entriesDuplicate++;
+          continue;
+        }
+      }
+
+      // ── B.5 — Calculate quality score ────────────────────────────────────
+      const qualityScore = calculateQualityScore({
+        title: normalized.title,
+        rawContent: normalized.rawContent,
+        source: normalized.source,
+      });
 
       // Classify the article
       const classification = classifyArticle(normalized.title, normalized.rawContent);
@@ -195,6 +232,7 @@ async function processFeed(
           summary: normalized.summary,
           rawContent: normalized.rawContent,
           aiEnriched: false,
+          qualityScore,
         })
         .onConflictDoUpdate({
           target: articles.id,
@@ -204,6 +242,7 @@ async function processFeed(
             fetchedAt: normalized.fetchedAt,
             summary: normalized.summary,
             rawContent: normalized.rawContent,
+            qualityScore,
           },
         })
         .run();

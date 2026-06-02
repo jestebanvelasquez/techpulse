@@ -1,6 +1,8 @@
 import type { ArticleSummary } from "@/application/contracts/search-schemas";
+import { Favicon } from "@/ui/Favicon";
 import { SourceBadge } from "@/ui/SourceBadge";
 import { TopicChips } from "@/ui/TopicChips";
+import { LABEL_MAP, TOPIC_CLASSES, TOPIC_DOT_COLORS } from "@/ui/topic-colors";
 
 function timeAgo(dateStr: string): string {
   const now = Date.now();
@@ -20,88 +22,184 @@ function timeAgo(dateStr: string): string {
   });
 }
 
-export interface ArticleCardProps {
-  article: ArticleSummary;
+function stripHtml(text: string): string {
+  return text.replace(/<[^>]*>/g, "");
 }
 
-export function ArticleCard({ article }: ArticleCardProps) {
-  return (
-    <article className="group rounded-lg border border-zinc-200 bg-white p-4 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <SourceBadge source={article.source} />
+function stripCodeBlocks(text: string): string {
+  return text.replace(/```[\s\S]*?```/g, "[code]");
+}
+
+function excerpt(text: string | null, maxLength = 160): string | null {
+  if (!text) return null;
+
+  let clean = stripHtml(text);
+  clean = stripCodeBlocks(clean);
+
+  clean = clean.replace(/\s+/g, " ").trim();
+
+  if (clean.length === 0) return null;
+
+  if (clean.length <= maxLength) return clean;
+
+  const truncated = clean.slice(0, maxLength);
+  const lastSpace = truncated.lastIndexOf(" ");
+  if (lastSpace > 0) {
+    return truncated.slice(0, lastSpace) + "…";
+  }
+  return truncated + "…";
+}
+
+export interface ArticleCardProps {
+  article: ArticleSummary;
+  featured?: boolean;
+  index?: number;
+}
+
+export function ArticleCard({ article, featured = false }: ArticleCardProps) {
+  const excerptText = excerpt(article.summary);
+  const firstTopic = article.topics[0];
+
+  if (featured) {
+    return (
+      <article
+        className="group relative cursor-pointer rounded-2xl border border-stone-200 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-sm dark:border-stone-700 dark:bg-stone-900 dark:hover:border-stone-600 dark:hover:shadow-stone-900/50 sm:p-7"
+        style={
+          firstTopic
+            ? {
+                background: `radial-gradient(120% 80% at 100% 0%, ${TOPIC_DOT_COLORS[firstTopic]}11, transparent 60%), #ffffff`,
+              }
+            : undefined
+        }
+      >
+        {/* Kicker — always agentic color */}
+        {firstTopic && (
+          <p className="mb-[10px] text-[11px] font-bold uppercase tracking-[0.08em] text-pink-500 dark:text-pink-400"
+            style={{ fontFamily: "var(--font-plex-mono), monospace" }}
+          >
+            Más reciente · {LABEL_MAP[firstTopic]}
+          </p>
+        )}
+
+        {/* Title — Newsreader */}
+        <h2
+          className="mb-[10px] font-serif text-2xl font-semibold leading-[1.18] tracking-tight text-stone-900 dark:text-stone-100 sm:text-3xl"
+          style={{ fontFamily: "var(--font-newsreader), serif" }}
+        >
+          <a
+            href={article.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="after:absolute after:inset-0 transition-colors"
+          >
+            {article.title}
+          </a>
+        </h2>
+
+        {/* Excerpt */}
+        {excerptText && (
+          <p className="mb-4 text-[15px] leading-[1.6] text-stone-600 line-clamp-2 dark:text-stone-400">
+            {excerptText}
+          </p>
+        )}
+
+        {/* Footer row */}
+        <div className="relative mt-4 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-[9px]">
+            <Favicon source={article.source} />
+            <SourceBadge source={article.source} />
+          </div>
+          <time
+            dateTime={article.publishedAt}
+            className="text-[12px] text-stone-400 dark:text-stone-500"
+            style={{ fontFamily: "var(--font-plex-mono), monospace" }}
+          >
+            · {timeAgo(article.publishedAt)}
+          </time>
+        </div>
+
+        {/* Topic chips */}
+        <div className="relative mt-3">
+          <TopicChips topics={article.topics} size="sm" />
+        </div>
+
         {article.aiEnriched && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-            <svg
-              className="h-3 w-3"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 0 0-2.455 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"
-              />
-            </svg>
-            AI Enriched
+          <span
+            className="absolute right-[26px] top-[26px] inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+            style={{ fontFamily: "var(--font-plex-mono), monospace" }}
+          >
+            AI
           </span>
         )}
+      </article>
+    );
+  }
+
+  return (
+    <article className="group relative cursor-pointer rounded-2xl border border-transparent p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-200 hover:bg-white hover:shadow-sm dark:hover:border-stone-700 dark:hover:bg-stone-900 sm:p-5">
+      {/* Source row: favicon + name · time */}
+      <div className="relative mb-[9px] flex items-center gap-[9px]">
+        <Favicon source={article.source} />
+        <span
+          className="text-[12.5px] font-medium text-stone-500 dark:text-stone-400"
+          style={{ fontFamily: "var(--font-plex-mono), monospace" }}
+        >
+          {article.source}
+        </span>
+        <time
+          dateTime={article.publishedAt}
+          className="text-[12px] text-stone-400 dark:text-stone-500"
+          style={{ fontFamily: "var(--font-plex-mono), monospace" }}
+        >
+          · {timeAgo(article.publishedAt)}
+        </time>
       </div>
 
-      <h3 className="mb-1 text-base font-semibold leading-snug text-zinc-900 dark:text-zinc-100">
+      {/* Title — Newsreader */}
+      <h3
+        className="mb-[7px] font-serif text-lg font-semibold leading-snug tracking-tight text-stone-900 transition-colors duration-200 group-hover:text-pink-600 dark:text-stone-100 dark:group-hover:text-pink-400 sm:text-xl"
+        style={{ fontFamily: "var(--font-newsreader), serif" }}
+      >
         <a
           href={article.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="after:absolute after:inset-0 hover:text-blue-600 dark:hover:text-blue-400"
+          className="after:absolute after:inset-0"
         >
           {article.title}
         </a>
       </h3>
 
-      <div className="relative mb-2">
-        <TopicChips topics={article.topics} />
-      </div>
-
-      {article.summary && (
-        <div className="mb-2">
-          {article.aiEnriched && (
-            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
-              <svg
-                className="h-3 w-3"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={2}
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 0 0-2.455 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"
-                />
-              </svg>
-              AI summary
-            </span>
-          )}
-          <p
-            className={
-              "text-sm leading-relaxed text-zinc-600 line-clamp-2 dark:text-zinc-400" +
-              (article.aiEnriched
-                ? " border-l-2 border-purple-200 pl-3 dark:border-purple-800"
-                : "")
-            }
-          >
-            {article.summary}
-          </p>
-        </div>
+      {/* Excerpt */}
+      {excerptText && (
+        <p className="mb-2 text-[14px] leading-[1.55] text-stone-600 line-clamp-2 dark:text-stone-400">
+          {excerptText}
+        </p>
       )}
 
-      <time dateTime={article.publishedAt} className="text-xs text-zinc-400 dark:text-zinc-500">
-        {timeAgo(article.publishedAt)}
-      </time>
+      {/* Tags row — uses TOPIC_CLASSES for static Tailwind classes */}
+      <div className="relative mt-3 flex flex-wrap items-center gap-[6px]">
+        {article.topics.map((topic) => {
+          const cls = TOPIC_CLASSES[topic];
+          return (
+            <span
+              key={topic}
+              className={`inline-flex items-center rounded-[6px] px-[9px] py-[3px] text-[11px] font-medium ${cls}`}
+              style={{ fontFamily: "'IBM Plex Mono', var(--font-plex-mono), monospace" }}
+            >
+              {LABEL_MAP[topic]}
+            </span>
+          );
+        })}
+        {article.aiEnriched && (
+          <span
+            className="inline-flex items-center rounded-[6px] bg-stone-100 px-[9px] py-[3px] text-[11px] font-medium text-stone-500 dark:bg-stone-800 dark:text-stone-400"
+            style={{ fontFamily: "'IBM Plex Mono', var(--font-plex-mono), monospace" }}
+          >
+            AI
+          </span>
+        )}
+      </div>
     </article>
   );
 }

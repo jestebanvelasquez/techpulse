@@ -137,20 +137,20 @@ export function findClusters(): ArticleCluster[] {
 
 // ─── Similarity ────────────────────────────────────────────────────────────────
 
-  /**
-   * Determine if two article titles are likely about the same news event.
-   *
-   * Uses token-overlap (Jaccard similarity) on normalized title tokens,
-   * with additional checks for short titles where Jaccard is unreliable.
-   *
-   * The required similarity threshold increases with time distance:
-   * - < 6h apart:   ≥ 0.22 Jaccard (lenient)
-   * - < 24h apart:  ≥ 0.28 Jaccard
-   * - ≥ 24h apart:  ≥ 0.35 Jaccard (stricter)
-   *
-   * For very short titles (both ≤ 3 meaningful tokens), at least 2 tokens
-   * must overlap to prevent false positives from a single shared common word.
-   */
+/**
+ * Determine if two article titles are likely about the same news event.
+ *
+ * Uses token-overlap (Jaccard similarity) on normalized title tokens,
+ * with additional checks for short titles where Jaccard is unreliable.
+ *
+ * The required similarity threshold increases with time distance:
+ * - < 6h apart:   ≥ 0.22 Jaccard (lenient)
+ * - < 24h apart:  ≥ 0.28 Jaccard
+ * - ≥ 24h apart:  ≥ 0.35 Jaccard (stricter)
+ *
+ * For very short titles (both ≤ 3 meaningful tokens), at least 2 tokens
+ * must overlap to prevent false positives from a single shared common word.
+ */
 export function isRelatedArticle(titleA: string, titleB: string, hoursDiff: number): boolean {
   const wordsA = extractMeaningfulTokens(titleA);
   const wordsB = extractMeaningfulTokens(titleB);
@@ -191,10 +191,35 @@ export function isRelatedArticle(titleA: string, titleB: string, hoursDiff: numb
  */
 function extractMeaningfulTokens(title: string): Set<string> {
   const STOPWORDS = new Set([
-    "the", "and", "for", "are", "but", "not", "you", "all", "can",
-    "had", "her", "was", "one", "our", "out", "has", "how", "new",
-    "its", "get", "use", "way", "why", "say", "see", "two", "may",
-    "now", "yet",
+    "the",
+    "and",
+    "for",
+    "are",
+    "but",
+    "not",
+    "you",
+    "all",
+    "can",
+    "had",
+    "her",
+    "was",
+    "one",
+    "our",
+    "out",
+    "has",
+    "how",
+    "new",
+    "its",
+    "get",
+    "use",
+    "way",
+    "why",
+    "say",
+    "see",
+    "two",
+    "may",
+    "now",
+    "yet",
   ]);
 
   return new Set(
@@ -266,9 +291,10 @@ export function getRelatedArticles(articleId: string): RelatedArticle[] {
 
         const placeholders = ids.map(() => "?").join(",");
         const rows = db.$client
-          .prepare<unknown[], { id: string; title: string; source: string }>(
-            `SELECT id, title, source FROM articles WHERE id IN (${placeholders})`,
-          )
+          .prepare<
+            unknown[],
+            { id: string; title: string; source: string }
+          >(`SELECT id, title, source FROM articles WHERE id IN (${placeholders})`)
           .all(...ids);
 
         return rows.map((r) => ({ id: r.id, title: r.title, source: r.source }));

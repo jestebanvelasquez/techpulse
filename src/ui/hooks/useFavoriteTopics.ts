@@ -1,9 +1,22 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import type { Topic } from '@/domain/entities';
+import { useState, useCallback } from "react";
+import type { Topic } from "@/domain/entities";
 
-const STORAGE_KEY = 'techpulse-favorite-topics';
+const STORAGE_KEY = "techpulse-favorite-topics";
+
+function loadFavorites(): Topic[] {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // localStorage not available or corrupted
+  }
+  return [];
+}
 
 export function useFavoriteTopics(): {
   favorites: Topic[];
@@ -11,22 +24,7 @@ export function useFavoriteTopics(): {
   toggleFavorite: (topic: Topic) => void;
   clearFavorites: () => void;
 } {
-  const [favorites, setFavorites] = useState<Topic[]>([]);
-
-  // Load from localStorage on mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setFavorites(parsed);
-        }
-      }
-    } catch {
-      // localStorage not available or corrupted
-    }
-  }, []);
+  const [favorites, setFavorites] = useState<Topic[]>(loadFavorites);
 
   const isFavorite = useCallback(
     (topic: Topic): boolean => {
@@ -37,9 +35,7 @@ export function useFavoriteTopics(): {
 
   const toggleFavorite = useCallback((topic: Topic) => {
     setFavorites((prev) => {
-      const next = prev.includes(topic)
-        ? prev.filter((t) => t !== topic)
-        : [...prev, topic];
+      const next = prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic];
 
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

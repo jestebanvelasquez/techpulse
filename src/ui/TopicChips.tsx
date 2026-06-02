@@ -2,28 +2,9 @@
 
 import type { Topic } from "@/domain/entities";
 import { FavoriteButton } from "@/ui/FavoriteButton";
+import { LABEL_MAP, TOPIC_CLASSES, TOPIC_DOT_COLORS } from "@/ui/topic-colors";
 
-const TOPIC_COLORS: Record<Topic, string> = {
-  llm: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  python: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-  agentic: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
-  deployment: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
-  architecture: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300",
-  ml: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300",
-  devops: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-  general: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-300",
-};
-
-const LABEL_MAP: Record<Topic, string> = {
-  llm: "LLM",
-  python: "Python",
-  agentic: "Agentic",
-  deployment: "Deployment",
-  architecture: "Architecture",
-  ml: "ML",
-  devops: "DevOps",
-  general: "General",
-};
+const DOT_SIZE = 6;
 
 export interface TopicChipsProps {
   topics: Topic[];
@@ -44,18 +25,15 @@ export function TopicChips({
   favorites = [],
   onToggleFavorite,
 }: TopicChipsProps) {
-  const sizeClasses = size === "md" ? "px-3 py-1 text-sm" : "px-2 py-0.5 text-xs";
+  const sizeClasses = size === "md" ? "px-3 py-1.5 text-sm gap-1.5" : "px-2 py-1 text-xs gap-1";
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       {topics.map((topic) => {
         const isActive = topic === activeTopic;
         const isFav = favorites.includes(topic);
-        const baseColor = TOPIC_COLORS[topic];
-        const activeClass = isActive
-          ? "ring-2 ring-offset-1 ring-offset-white dark:ring-offset-zinc-900"
-          : "opacity-80 hover:opacity-100";
-
+        const cls = TOPIC_CLASSES[topic];
+        const dotColor = TOPIC_DOT_COLORS[topic];
         const label = LABEL_MAP[topic];
 
         if (onTopicClick) {
@@ -64,7 +42,9 @@ export function TopicChips({
               key={topic}
               type="button"
               onClick={() => onTopicClick(isActive ? undefined : topic)}
-              className={`inline-flex items-center gap-1 rounded-full font-medium transition-colors ${baseColor} ${activeClass} ${sizeClasses} cursor-pointer`}
+              className={`inline-flex items-center rounded-full font-medium transition-all duration-150 cursor-pointer ${cls} ${sizeClasses} ${
+                isActive ? "" : "hover:bg-stone-100 dark:hover:bg-stone-800"
+              }`}
             >
               {showFavorites && onToggleFavorite && (
                 <FavoriteButton
@@ -74,6 +54,15 @@ export function TopicChips({
                   size={size}
                 />
               )}
+              <span
+                className="inline-block rounded-full"
+                style={{
+                  width: DOT_SIZE,
+                  height: DOT_SIZE,
+                  backgroundColor: dotColor,
+                }}
+                aria-hidden="true"
+              />
               {label}
             </button>
           );
@@ -82,7 +71,7 @@ export function TopicChips({
         return (
           <span
             key={topic}
-            className={`inline-flex items-center gap-1 rounded-full font-medium ${baseColor} ${activeClass} ${sizeClasses}`}
+            className={`inline-flex items-center rounded-full font-medium ${cls} ${sizeClasses}`}
           >
             {showFavorites && onToggleFavorite && (
               <FavoriteButton
@@ -92,6 +81,15 @@ export function TopicChips({
                 size={size}
               />
             )}
+            <span
+              className="inline-block rounded-full"
+              style={{
+                width: DOT_SIZE,
+                height: DOT_SIZE,
+                backgroundColor: dotColor,
+              }}
+              aria-hidden="true"
+            />
             {label}
           </span>
         );

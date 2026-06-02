@@ -249,25 +249,48 @@ export function classifyArticle(title: string, content: string): ClassificationR
   for (const [topic, rule] of Object.entries(RULES)) {
     let score = 0;
 
+    // ── Title matches (strong signal) ──────────────────────────────────────
     for (const keyword of rule.keywords) {
       if (titleLower.includes(keyword)) {
         score += rule.weight * 3;
       }
-      if (contentLower.includes(keyword)) {
-        score += rule.weight * 1;
-      }
     }
-
     for (const pattern of rule.patterns) {
       if (pattern.test(titleLower)) {
         score += rule.weight * 3;
       }
-      if (pattern.test(contentLower)) {
-        score += rule.weight * 1;
+    }
+
+    // ── Content matches (require aggregate ≥ 2 to avoid incidental FPs) ────
+    let contentMatchCount = 0;
+    for (const keyword of rule.keywords) {
+      const kw = keyword.toLowerCase();
+      let pos = 0;
+      while (true) {
+        const idx = contentLower.indexOf(kw, pos);
+        if (idx === -1) break;
+        contentMatchCount++;
+        pos = idx + kw.length;
+      }
+    }
+    for (const pattern of rule.patterns) {
+      const re = new RegExp(pattern.source, pattern.flags.includes("i") ? "gi" : "g");
+      while (re.exec(contentLower) !== null) {
+        contentMatchCount++;
       }
     }
 
-    if (score > 0) {
+    // If content has ≥2 total keyword/regex matches, give a meaningful boost.
+    // (One single incidental hit in thousands of words is ignored.)
+    if (contentMatchCount >= 2) {
+      // Scale boost with match volume: 2-4 → +2, 5-9 → +3, 10+ → +4
+      const contentBoost = contentMatchCount >= 10 ? 4 : contentMatchCount >= 5 ? 3 : 2;
+      score += contentBoost;
+    }
+
+    // Score threshold: ≥2 means a title match (+3) alone is enough, or
+    // content with ≥2 matches (+2) is enough.
+    if (score >= 2) {
       scores[topic] = score;
     }
   }

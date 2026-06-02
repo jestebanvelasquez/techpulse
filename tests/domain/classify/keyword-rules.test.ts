@@ -321,8 +321,10 @@ describe("classifyArticle", () => {
         "Python 3.13 Released",
         "Python continues to be the most popular language.",
       );
-      // Title "Python" matches → +3, Content "Python" matches → +1 = 4
-      expect(result.scores["python"]).toBe(4);
+      // Title "Python" matches → +3
+      // Content "Python" match count=1 (<2 for boost) → +0
+      // Total: 3
+      expect(result.scores["python"]).toBe(3);
     });
 
     it("multiple keyword hits accumulate score", () => {
@@ -331,10 +333,10 @@ describe("classifyArticle", () => {
         "Comparing Django and FastAPI for Python web development.",
       );
       // Title: django(3) + fastapi(3) + python(3) = 9
-      // Content: django(1) + fastapi(1) + python(1) = 3
-      // Total: 12
+      // Content match count: 3 (django, fastapi, python each once) → boost +2
+      // Total: 11
       const pythonScore = result.scores["python"];
-      expect(pythonScore).toBe(12);
+      expect(pythonScore).toBe(11);
     });
   });
 
