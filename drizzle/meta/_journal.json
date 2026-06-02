@@ -8,6 +8,13 @@
       "when": 1780360272049,
       "tag": "0000_first_master_mold",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1780360560000,
+      "tag": "0001_fts5_search",
+      "breakpoints": true
     }
   ]
 }

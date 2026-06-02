@@ -8,6 +8,17 @@ export type Topic =
   | "devops"
   | "general";
 
+export const TOPICS: Topic[] = [
+  "llm",
+  "python",
+  "agentic",
+  "deployment",
+  "architecture",
+  "ml",
+  "devops",
+  "general",
+];
+
 export interface Article {
   id: string;
   title: string;
