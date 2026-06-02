@@ -15,3 +15,14 @@ export type { SourceBadgeProps } from "@/ui/SourceBadge";
 
 export { TopicChips } from "@/ui/TopicChips";
 export type { TopicChipsProps } from "@/ui/TopicChips";
+
+export { FavoriteButton } from "@/ui/FavoriteButton";
+export type { FavoriteButtonProps } from "@/ui/FavoriteButton";
+
+export { FavoriteTopicsSection } from "@/ui/FavoriteTopicsSection";
+
+export { PageClientWrapper } from "@/ui/PageClientWrapper";
+
+export { TopicFilterSection } from "@/ui/TopicFilterSection";
+
+export { useFavoriteTopics } from "@/ui/hooks/useFavoriteTopics";

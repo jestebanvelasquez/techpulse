@@ -4,8 +4,9 @@ import type { Topic } from "@/domain/entities";
 import { TOPICS } from "@/domain";
 import { ArticleList } from "@/ui/ArticleList";
 import { Pagination } from "@/ui/Pagination";
-import { TopicChips } from "@/ui/TopicChips";
 import { SearchBar } from "@/ui/SearchBar";
+import { PageClientWrapper } from "@/ui/PageClientWrapper";
+import { TopicFilterSection } from "@/ui/TopicFilterSection";
 
 // ISR: revalidate every 15 minutes
 export const revalidate = 900;
@@ -92,10 +93,11 @@ export default async function Home(props: HomeProps) {
         <SearchBar initialQuery={query} placeholder="Search articles…" />
       </section>
 
-      {/* Topic filter */}
-      <section className="mb-8">
-        <TopicChips topics={TOPICS} activeTopic={activeTopic} size="md" />
-      </section>
+      {/* Favorite topics (client-side) */}
+      <PageClientWrapper activeTopic={activeTopic} />
+
+      {/* Topic filter (client-side navigation) */}
+      <TopicFilterSection activeTopic={activeTopic} />
 
       {/* Last updated */}
       {!fetchError && result.articles.length > 0 && (

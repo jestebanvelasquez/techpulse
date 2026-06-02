@@ -1,6 +1,7 @@
 "use client";
 
 import type { Topic } from "@/domain/entities";
+import { FavoriteButton } from "@/ui/FavoriteButton";
 
 const TOPIC_COLORS: Record<Topic, string> = {
   llm: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
@@ -29,15 +30,27 @@ export interface TopicChipsProps {
   activeTopic?: Topic;
   onTopicClick?: (topic: Topic | undefined) => void;
   size?: "sm" | "md";
+  showFavorites?: boolean;
+  favorites?: Topic[];
+  onToggleFavorite?: (topic: Topic) => void;
 }
 
-export function TopicChips({ topics, activeTopic, onTopicClick, size = "sm" }: TopicChipsProps) {
+export function TopicChips({
+  topics,
+  activeTopic,
+  onTopicClick,
+  size = "sm",
+  showFavorites = false,
+  favorites = [],
+  onToggleFavorite,
+}: TopicChipsProps) {
   const sizeClasses = size === "md" ? "px-3 py-1 text-sm" : "px-2 py-0.5 text-xs";
 
   return (
     <div className="flex flex-wrap gap-1.5">
       {topics.map((topic) => {
         const isActive = topic === activeTopic;
+        const isFav = favorites.includes(topic);
         const baseColor = TOPIC_COLORS[topic];
         const activeClass = isActive
           ? "ring-2 ring-offset-1 ring-offset-white dark:ring-offset-zinc-900"
@@ -51,8 +64,16 @@ export function TopicChips({ topics, activeTopic, onTopicClick, size = "sm" }: T
               key={topic}
               type="button"
               onClick={() => onTopicClick(isActive ? undefined : topic)}
-              className={`inline-flex items-center rounded-full font-medium transition-colors ${baseColor} ${activeClass} ${sizeClasses} cursor-pointer`}
+              className={`inline-flex items-center gap-1 rounded-full font-medium transition-colors ${baseColor} ${activeClass} ${sizeClasses} cursor-pointer`}
             >
+              {showFavorites && onToggleFavorite && (
+                <FavoriteButton
+                  topic={topic}
+                  isFavorite={isFav}
+                  onToggle={onToggleFavorite as (topic: string) => void}
+                  size={size}
+                />
+              )}
               {label}
             </button>
           );
@@ -61,8 +82,16 @@ export function TopicChips({ topics, activeTopic, onTopicClick, size = "sm" }: T
         return (
           <span
             key={topic}
-            className={`inline-flex items-center rounded-full font-medium ${baseColor} ${activeClass} ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-full font-medium ${baseColor} ${activeClass} ${sizeClasses}`}
           >
+            {showFavorites && onToggleFavorite && (
+              <FavoriteButton
+                topic={topic}
+                isFavorite={isFav}
+                onToggle={onToggleFavorite as (topic: string) => void}
+                size={size}
+              />
+            )}
             {label}
           </span>
         );
